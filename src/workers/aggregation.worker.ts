@@ -6,12 +6,6 @@ interface WorkerMessage {
   config?: AggregationConfig;
 }
 
-interface WorkerResponse {
-  type: 'aggregateResult' | 'dashboardStatsResult' | 'error';
-  result?: AggregationResult | DashboardStats;
-  error?: string;
-}
-
 const aggregateByGroup = (
   transactions: Transaction[],
   groupBy: AggregationConfig['groupBy']
@@ -203,8 +197,8 @@ const calculateDashboardStats = (transactions: Transaction[]): DashboardStats =>
   };
 };
 
-self.onmessage = (e: MessageEvent<WorkerMessage>) => {
-  const { type, transactions, config } = e.data;
+self.onmessage = (e: MessageEvent<WorkerMessage & { requestId?: string }>) => {
+  const { type, transactions, config, requestId } = e.data;
 
   try {
     switch (type) {
@@ -215,8 +209,9 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
         const aggregationResult = performAggregation(transactions, config);
         self.postMessage({
           type: 'aggregateResult',
-          result: aggregationResult
-        } as WorkerResponse);
+          result: aggregationResult,
+          requestId
+        });
         break;
 
       case 'dashboardStats':
@@ -226,8 +221,9 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
         const dashboardResult = calculateDashboardStats(transactions);
         self.postMessage({
           type: 'dashboardStatsResult',
-          result: dashboardResult
-        } as WorkerResponse);
+          result: dashboardResult,
+          requestId
+        });
         break;
 
       default:
@@ -236,8 +232,9 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
   } catch (error) {
     self.postMessage({
       type: 'error',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    } as WorkerResponse);
+      error: error instanceof Error ? error.message : 'Unknown error',
+      requestId
+    });
   }
 };
 
