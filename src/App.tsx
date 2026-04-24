@@ -245,7 +245,10 @@ const App: React.FC = () => {
             <AnimatedButton
               variant="success"
               size="small"
-              onClick={() => setShowTransactionForm(true)}
+              onClick={() => {
+                setShowTransactionForm(true);
+                setActiveTab('transactions');
+              }}
             >
               ➕ 新增交易
             </AnimatedButton>

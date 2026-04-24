@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Transaction, Account, Category } from '../../types';
 import { transactionService, accountService, categoryService } from '../../services/database';
-import { transactionManager } from '../../services/transactionManager';
 
 interface TransactionFormProps {
   onSuccess?: (transaction: Transaction) => void;
@@ -244,30 +243,8 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
           onSuccess(updated);
         }
       } else {
-        const now = Date.now();
-        const newTransaction: Transaction = {
-          ...transactionData,
-          id: `txn_${now}_${Math.random().toString(36).substr(2, 9)}`,
-          createdAt: now,
-          updatedAt: now
-        };
-
-        const result = await transactionManager.atomicTransactionWithAudit(
-          [{
-            type: 'add',
-            storeName: 'transactions',
-            value: newTransaction
-          }],
-          {
-            action: 'create',
-            entityType: 'transaction',
-            entityId: newTransaction.id,
-            details: `创建交易: ${transactionData.description || transactionData.category}`,
-            user: 'current_user'
-          }
-        );
-
-        if (result.success && onSuccess) {
+        const newTransaction = await transactionService.create(transactionData);
+        if (onSuccess) {
           onSuccess(newTransaction);
         }
       }
